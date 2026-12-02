@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
+import 'package:falun_dafa_practice_supports/common/browser_helper.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_ui_strings.dart';
 import 'package:falun_dafa_practice_supports/common/swipe_to_back.dart';
-import 'package:falun_dafa_practice_supports/menu/simple_webview.dart';
 
 import 'intro_list_widget_body.dart';
 import 'introduction_screen.dart';
@@ -82,21 +82,23 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
     );
   }
 
-  void _openDemo({
-    required BuildContext context,
-    required String linkUrl,
-    required String title,
-    required String textHuongDan,
-  }) {
-    AppNavigator.push(
-      context,
-      WebViewBrowser(
-        linkUrl: linkUrl,
-        title: title,
-        textHuongDan: textHuongDan,
-        lang: _lang,
-      ),
-    );
+  /// Link `/embed/` chỉ dành cho iframe — mở trực tiếp hay lỗi "Something went wrong"
+  /// lần play đầu. Đổi sang trang `/video/` (cùng ID) giống khi vào tay trên web.
+  String _watchUrlFromEmbed(String linkUrl) {
+    return linkUrl.replaceFirst('/embed/', '/video/');
+  }
+
+  /// Mở video bài mẫu trong trình duyệt (không còn nhúng WebView trong app).
+  Future<void> _openDemo(String linkUrl) async {
+    try {
+      final watchUrl = _watchUrlFromEmbed(linkUrl);
+      await BrowserHelper.launchInApp(Uri.parse(watchUrl));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open link: $e')),
+      );
+    }
   }
 
   Widget _gridViewMenu(BuildContext context) {
@@ -159,13 +161,9 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
         ),
         InkWell(
           onTap: () {
-            _openDemo(
-              context: context,
-              linkUrl:
-                  'https://www.ganjingworld.com/vi-VN/embed/1feprapkl1i77D9YXA1UBoCtd10s1c',
-              title: _ui.exerciseDemoTitle(1),
-              textHuongDan: _ui.tipMirror,
-            );
+            unawaited(_openDemo(
+              'https://www.ganjingworld.com/vi-VN/embed/1feprapkl1i77D9YXA1UBoCtd10s1c',
+            ));
           },
           child: itemMenu(
             'assets/images/anh_bai_1.jpg',
@@ -175,13 +173,9 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
         ),
         InkWell(
           onTap: () {
-            _openDemo(
-              context: context,
-              linkUrl:
-                  'https://www.ganjingworld.com/embed/1fdmq7mob016ej27ndenbGNr21511c',
-              title: _ui.exerciseDemoTitle(2),
-              textHuongDan: _ui.tipSame,
-            );
+            unawaited(_openDemo(
+              'https://www.ganjingworld.com/embed/1fdmq7mob016ej27ndenbGNr21511c',
+            ));
           },
           child: itemMenu(
             'assets/images/anh_bai_2.jpg',
@@ -191,13 +185,9 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
         ),
         InkWell(
           onTap: () {
-            _openDemo(
-              context: context,
-              linkUrl:
-                  'https://www.ganjingworld.com/embed/1fdmqjv549d5B8SAxJfBd7M5F11u1c',
-              title: _ui.exerciseDemoTitle(3),
-              textHuongDan: _ui.tipMirror,
-            );
+            unawaited(_openDemo(
+              'https://www.ganjingworld.com/embed/1fdmqjv549d5B8SAxJfBd7M5F11u1c',
+            ));
           },
           child: itemMenu(
             'assets/images/anh_bai_3.jpg',
@@ -207,13 +197,9 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
         ),
         InkWell(
           onTap: () {
-            _openDemo(
-              context: context,
-              linkUrl:
-                  'https://www.ganjingworld.com/embed/1fdmtv3fpd19ENgfFOQCoXuu41fe1c',
-              title: _ui.exerciseDemoTitle(4),
-              textHuongDan: _ui.tipExercise4,
-            );
+            unawaited(_openDemo(
+              'https://www.ganjingworld.com/embed/1fdmtv3fpd19ENgfFOQCoXuu41fe1c',
+            ));
           },
           child: itemMenu(
             'assets/images/anh_bai_4.jpg',
@@ -223,13 +209,9 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
         ),
         InkWell(
           onTap: () {
-            _openDemo(
-              context: context,
-              linkUrl:
-                  'https://www.ganjingworld.com/embed/1fdnvgqme2u2yk7Jy0s0VWcsL1ev1c',
-              title: _ui.exerciseDemoTitle(5),
-              textHuongDan: _ui.tipMirror,
-            );
+            unawaited(_openDemo(
+              'https://www.ganjingworld.com/embed/1fdnvgqme2u2yk7Jy0s0VWcsL1ev1c',
+            ));
           },
           child: itemMenu(
             'assets/images/anh_bai_5.jpg',
