@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../common/app_webview_config.dart';
+import '../common/background_audio.dart';
 import '../common/browser_helper.dart';
 import '../common/compact_web_url_bar.dart';
 
@@ -47,6 +48,7 @@ class _WebViewBrowserAudioState extends State<WebViewBrowserAudio> {
     _currentUrl = _showUrlBar ? widget.linkUrl.trim() : null;
     // Keep screen awake while this audio webview is open.
     unawaited(_setWakelock(true));
+    unawaited(BackgroundAudio.activateSession());
 
     final WebViewController controller = AppWebViewConfig.createController();
     controller
@@ -115,6 +117,7 @@ class _WebViewBrowserAudioState extends State<WebViewBrowserAudio> {
         onMessageReceived: (JavaScriptMessage message) {
           final state = message.message.toLowerCase();
           if (state == 'play') {
+            unawaited(BackgroundAudio.activateSession());
             unawaited(_setWakelock(true));
           } else if (state == 'pause' || state == 'ended') {
             unawaited(_setWakelock(false));

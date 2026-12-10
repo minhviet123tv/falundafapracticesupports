@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:webview_flutter/webview_flutter.dart';
@@ -47,9 +48,27 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
 
   String get _languageCode => _language.name;
 
+  /// Trang Book được xoay ngang để dòng chữ rộng hơn. Các tab khác vẫn khóa dọc.
+  Future<void> _allowReadingOrientations() {
+    return SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  Future<void> _restorePortrait() {
+    return SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(_allowReadingOrientations());
     WidgetsBinding.instance.addObserver(this);
     initImmersive();
     _language = LanguageNameOfChuyenPhapLuan.vietnamese;
@@ -537,6 +556,7 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
 
   @override
   void dispose() {
+    unawaited(_restorePortrait());
     disposeImmersive();
     WidgetsBinding.instance.removeObserver(this);
     _scrollSaveDebounce?.cancel();

@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:audio_session/audio_session.dart' as audio_session;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:falun_dafa_practice_supports/common/background_audio.dart';
 import 'package:falun_dafa_practice_supports/common/downloaded_audio_store.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
 import 'package:falun_dafa_practice_supports/common/swipe_to_back.dart';
@@ -72,26 +73,8 @@ class _PlayerWidgetState extends State<PlayerWidget> {
 
   Future<void> _configureAudioSession() async {
     try {
+      await BackgroundAudio.configurePlayer(_audioPlayer);
       final session = await audio_session.AudioSession.instance;
-      await session.configure(audio_session.AudioSessionConfiguration.music());
-      await _audioPlayer.setAudioContext(
-        AudioContext(
-          android: AudioContextAndroid(
-            isSpeakerphoneOn: false,
-            stayAwake: true,
-            contentType: AndroidContentType.music,
-            usageType: AndroidUsageType.media,
-            audioFocus: AndroidAudioFocus.gain,
-          ),
-          iOS: AudioContextIOS(
-            category: AVAudioSessionCategory.playback,
-            options: <AVAudioSessionOptions>{
-              AVAudioSessionOptions.mixWithOthers,
-            },
-          ),
-        ),
-      );
-      await _audioPlayer.setReleaseMode(ReleaseMode.stop);
 
       await _interruptionSub?.cancel();
       _interruptionSub = session.interruptionEventStream.listen((event) {
@@ -195,12 +178,7 @@ class _PlayerWidgetState extends State<PlayerWidget> {
   }
 
   Future<void> _ensurePlaybackSessionActive() async {
-    try {
-      final session = await audio_session.AudioSession.instance;
-      await session.setActive(true);
-    } catch (e) {
-      debugPrint("Audio session setActive failed: $e");
-    }
+    await BackgroundAudio.activateSession();
   }
 
   Future<void> _startSingleOfflinePlaybackWithFocusRetry(String path, int index) async {

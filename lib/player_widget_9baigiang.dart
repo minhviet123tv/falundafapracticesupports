@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:falun_dafa_practice_supports/common/background_audio.dart';
 import 'package:falun_dafa_practice_supports/common/downloaded_audio_store.dart';
 import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
@@ -64,6 +65,7 @@ class _PlayerWidgetState extends State<PlayerWidget9Baigiang> {
     super.initState();
 
     //1. Cài đặt cơ bản ban đầu cho player
+    unawaited(BackgroundAudio.configurePlayer(_audioPlayer));
     _getIndexCurrent(); // Lấy indexCurrent lưu shared
     _loadDownloadedPathMap();
     _positionSub = _audioPlayer.onPositionChanged.listen((value) {
