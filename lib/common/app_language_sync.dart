@@ -1,5 +1,4 @@
-import 'dart:ui' show PlatformDispatcher;
-
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
@@ -11,6 +10,9 @@ import 'package:falun_dafa_practice_supports/controller_app/link_internet_sachch
 class AppLanguageSync {
   static const String preferredKey = 'app_preferred_language_v1';
   static const String initializedKey = 'app_language_initialized_v1';
+
+  /// Tăng mỗi lần ngôn ngữ Home được áp vào các vùng. Tab đang mở lắng nghe để đổi nội dung.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   /// Chuẩn hoá alias giữa các enum khác nhau về một canonical code.
   static String canonicalize(String raw) {
@@ -241,7 +243,13 @@ class AppLanguageSync {
   /// Nếu user đã có prefs ngôn ngữ từ bản cũ — giữ và đồng bộ, không ghi đè bằng locale máy.
   static Future<void> bootstrapFromDeviceIfNeeded() async {
     final shared = await SharedPreferences.getInstance();
-    if (shared.getBool(initializedKey) == true) return;
+    if (shared.getBool(initializedKey) == true) {
+      final preferred = shared.getString(preferredKey);
+      if (preferred != null && preferred.isNotEmpty) {
+        await applyEverywhere(preferred);
+      }
+      return;
+    }
 
     final existingPreferred = shared.getString(preferredKey);
     final existingAny = shared.getString('languageEnum') ??
@@ -276,50 +284,38 @@ class AppLanguageSync {
     final shared = await SharedPreferences.getInstance();
     await shared.setString(preferredKey, code);
 
-    // Vùng ngôn ngữ mới
-    final newArea = NewAreaLang.fromCanonical(code);
-    if (newArea != null) {
-      await shared.setString(NewAreaLanguageKeys.aboutApp, newArea.name);
-      await shared.setString(NewAreaLanguageKeys.huongDanTapCoBan, newArea.name);
-      await shared.setString(NewAreaLanguageKeys.privacyPolicy, newArea.name);
-    }
+    // Vùng nào có ngôn ngữ đó thì dùng; không có thì tiếng Anh.
+    final newArea = NewAreaLang.fromCanonical(code) ?? NewAreaLang.english;
+    await shared.setString(NewAreaLanguageKeys.aboutApp, newArea.name);
+    await shared.setString(NewAreaLanguageKeys.huongDanTapCoBan, newArea.name);
+    await shared.setString(NewAreaLanguageKeys.privacyPolicy, newArea.name);
 
-    // Humankind
-    final humankind = _matchVisao(code);
-    if (humankind != null) {
-      await shared.setString(
-          'languageCodeVisaoconhanloai', humankind.languageCode);
-    }
+    final humankind = _matchVisao(code) ?? VisaoconhanloaiEnum.english;
+    await shared.setString(
+        'languageCodeVisaoconhanloai', humankind.languageCode);
 
-    // Minghui
-    final minghui = _matchMinghui(code);
-    if (minghui != null) {
-      await shared.setString('languageCodeMinghui', minghui.languageCode);
-    }
+    final minghui = _matchMinghui(code) ?? MinghuiEnum.english;
+    await shared.setString('languageCodeMinghui', minghui.languageCode);
 
-    // Falundafa OpenUrl
-    final falun = _matchFalundafa(code);
-    if (falun != null) {
-      await shared.setString('languageCodeFalundafa', falun.languageCode);
-    }
+    final falun = _matchFalundafa(code) ?? FalundafaEnum.english;
+    await shared.setString('languageCodeFalundafa', falun.languageCode);
 
-    // All Books
-    final allBooks = _matchAllBooks(code);
-    if (allBooks != null) {
-      await shared.setString('LanguageAllPageFalundafa', allBooks.name);
-    }
+    final allBooks = _matchAllBooks(code) ?? LanguageAllPageFalundafa.english;
+    await shared.setString('LanguageAllPageFalundafa', allBooks.name);
 
-    // Book / CPL
-    final cpl = _matchCpl(code);
-    if (cpl != null) {
-      await shared.setString('LanguageNameOfChuyenPhapLuan', cpl.name);
-    }
+    final cpl = _matchCpl(code) ?? LanguageNameOfChuyenPhapLuan.english;
+    await shared.setString('LanguageNameOfChuyenPhapLuan', cpl.name);
 
-    // 9 Lesson
-    final lesson = _matchLesson(code);
-    if (lesson != null) {
-      await shared.setString('languageEnum', lesson.name);
-    }
+    final lesson = _matchLesson(code) ?? LanguageNameAndCode.english;
+    await shared.setString('languageEnum', lesson.name);
+
+    revision.value++;
+  }
+
+  /// Trang chủ falundafa.org theo ngôn ngữ Home. Không khớp → tiếng Anh.
+  static String falundafaSiteUrl(String languageCode) {
+    final matched = _matchFalundafa(canonicalize(languageCode));
+    return matched?.url ?? FalundafaEnum.english.url;
   }
 
   static VisaoconhanloaiEnum? _matchVisao(String code) {

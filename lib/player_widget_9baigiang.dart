@@ -9,7 +9,6 @@ import 'package:falun_dafa_practice_supports/common/background_audio.dart';
 import 'package:falun_dafa_practice_supports/common/downloaded_audio_store.dart';
 import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
-import 'package:falun_dafa_practice_supports/common/language_menu_order.dart';
 import 'package:falun_dafa_practice_supports/common/swipe_to_back.dart';
 
 import 'controller_app/link_internet_list_baigiang_quocte.dart';
@@ -34,8 +33,8 @@ class _PlayerWidgetState extends State<PlayerWidget9Baigiang> {
   TextStyle textStyle18 = TextStyle(fontSize: 19, color: Colors.black);
   TextStyle textStyle16 = TextStyle(fontSize: 17, color: Colors.black);
   var styleTextTitle = AppTextStyles.title(fontSize: 19);
-  double border10 = 10.0;
-  late LanguageNameAndCode languageNameAndCode; // Xác định ngôn ngữ theo enum tự tạo
+  late LanguageNameAndCode languageNameAndCode;
+  late final VoidCallback _languageRevisionListener; // Xác định ngôn ngữ theo enum tự tạo
   Map<String, String> _downloadedPathMap = <String, String>{};
   final AudioPlayer _audioPlayer = AudioPlayer();
   Duration _position = Duration.zero;
@@ -81,9 +80,13 @@ class _PlayerWidgetState extends State<PlayerWidget9Baigiang> {
       setState(() => _playerState = value);
     });
 
-    //2. Khởi tạo ngôn ngữ được chọn
-    languageNameAndCode = LanguageNameAndCode.english; // Tạo sẵn phục vụ load khi chưa lấy xong từ shared
-    _getLanguageEnum(); // cập nhật ngôn ngữ theo như lưu trong shared
+    //2. Khởi tạo ngôn ngữ được chọn (theo Home). Tab này được giữ sống nên phải nghe khi Home đổi.
+    languageNameAndCode = LanguageNameAndCode.english;
+    _languageRevisionListener = () {
+      unawaited(_getLanguageEnum());
+    };
+    AppLanguageSync.revision.addListener(_languageRevisionListener);
+    _getLanguageEnum();
   }
 
   //B.1.1 Lấy indexCurrent (bài xem cuối trong trang) lưu shared
@@ -116,6 +119,7 @@ class _PlayerWidgetState extends State<PlayerWidget9Baigiang> {
 
   @override
   void dispose() {
+    AppLanguageSync.revision.removeListener(_languageRevisionListener);
     _positionSub?.cancel();
     _durationSub?.cancel();
     _stateSub?.cancel();
@@ -126,16 +130,16 @@ class _PlayerWidgetState extends State<PlayerWidget9Baigiang> {
   //B.2.1 Hàm lấy ngôn ngữ được chọn lưu Shared -> gán cho biến toàn cục (Dùng phục vụ khi mới mở tab trang)
   Future<void> _getLanguageEnum() async {
     final shared = await SharedPreferences.getInstance();
-    String languageEnum = await shared.getString("languageEnum") ?? "vietnamese";
-    languageNameAndCode = LanguageNameAndCode.values.byName(languageEnum); // Đổi String lưu shared sang enum
-    await _getListInternetSource (); // lấy listInternetSource theo languageNameAndCode (Sau khi đã lấy được ngôn ngữ lưu trong shared)
-    setState((){}); // Cập nhật ngôn ngữ
-  }
-
-  //B.2.2 Hàm lưu ngôn ngữ trong Shared
-  Future<void> _setLanguageEnum(LanguageNameAndCode languageNameAndCode) async {
-    final shared = await SharedPreferences.getInstance();
-    await shared.setString("languageEnum", languageNameAndCode.name); // Lưu tên đơn
+    final languageEnum = shared.getString("languageEnum") ?? "english";
+    languageNameAndCode =
+        LanguageNameAndCode.values.asNameMap()[languageEnum] ??
+            LanguageNameAndCode.english;
+    await _getListInternetSource();
+    if (!mounted) return;
+    if (indexCurrent >= listInternetSource.length || indexCurrent < 0) {
+      indexCurrent = 0;
+    }
+    setState(() {});
   }
 
   //B.3 Chọn list link source theo enum ngôn ngữ
@@ -283,74 +287,7 @@ class _PlayerWidgetState extends State<PlayerWidget9Baigiang> {
 
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 160,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 14),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: PopupMenuButton<LanguageNameAndCode>(
-              tooltip: 'Select language',
-              position: PopupMenuPosition.under,
-              color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(border10)),
-              onSelected: (LanguageNameAndCode value) {
-                setState(() {
-                  languageNameAndCode = value;
-                  _getListInternetSource();
-                  _setLanguageEnum(languageNameAndCode);
-                });
-                unawaited(AppLanguageSync.onUserSelected(value.name));
-              },
-              itemBuilder: (context) {
-                final ordered = LanguageMenuOrder.sort(
-                  LanguageNameAndCode.values,
-                  name: (e) => e.name,
-                  label: (e) => e.tengoc,
-                );
-                return ordered
-                    .map(
-                      (value) => PopupMenuItem<LanguageNameAndCode>(
-                        value: value,
-                        height: 44,
-                        child: Text(value.tengoc,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.all(Radius.circular(border10)),
-                  border: Border.all(color: Colors.white70),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.audiotrack, size: 16, color: Colors.white),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        languageNameAndCode.tengoc,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.cyanAccent,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.arrow_drop_down, size: 18, color: Colors.white),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(listInternetSource[indexCurrent].name, style: styleTextTitle),
         centerTitle: true,
         toolbarHeight: 60,

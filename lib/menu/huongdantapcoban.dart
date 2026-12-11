@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
 import 'package:falun_dafa_practice_supports/common/browser_helper.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
@@ -42,12 +41,6 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
     });
   }
 
-  Future<void> _onLanguageChanged(NewAreaLang lang) async {
-    await AppLanguageSync.onUserSelected(lang.name);
-    if (!mounted) return;
-    setState(() => _lang = lang);
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
@@ -67,14 +60,6 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
             style: AppTextStyles.title(color: Colors.black87, fontSize: 19),
           ),
           backgroundColor: Colors.white,
-          actions: [
-            NewAreaLanguageMenu(
-              current: _lang,
-              available: NewAreaLang.values,
-              onChanged: (lang) => unawaited(_onLanguageChanged(lang)),
-            ),
-            const SizedBox(width: 4),
-          ],
         ),
         body: Center(child: _gridViewMenu(context)),
         backgroundColor: Colors.white,

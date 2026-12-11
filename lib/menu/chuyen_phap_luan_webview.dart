@@ -15,7 +15,6 @@ import '../common/book_webview_scroll_helper.dart';
 import '../common/book_webview_state_store.dart';
 import '../common/browser_helper.dart';
 import '../common/compact_web_url_bar.dart';
-import '../common/language_menu_order.dart';
 import '../common/webview_immersive_mixin.dart';
 
 /// Trang Book: đọc Chuyển Pháp Luân online theo [LanguageNameOfChuyenPhapLuan].
@@ -36,7 +35,6 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
 
   late final WebViewController _controller;
   late LanguageNameOfChuyenPhapLuan _language;
-  final double _border10 = 10.0;
   int progressLoadWeb = 0;
 
   BookReadingState _readingState = BookReadingState.empty();
@@ -45,6 +43,7 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
   bool _isRestoringScroll = false;
   String? _preserveScrollForUrlKey;
   bool _restoreScrollAfterFinish = false;
+  bool _landscapeLocked = false;
 
   String get _languageCode => _language.name;
 
@@ -65,13 +64,33 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
     ]);
   }
 
+  /// Nút trên AppBar: khóa ngang để đọc. Bấm lại hoặc thoát trang thì về dọc,
+  /// sau đó xoay máy vẫn theo cảm biến như khi vừa mở Book.
+  Future<void> _toggleReadingOrientation() async {
+    if (_landscapeLocked) {
+      setState(() => _landscapeLocked = false);
+      await SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 280));
+      if (!mounted || _landscapeLocked) return;
+      await _allowReadingOrientations();
+      return;
+    }
+    setState(() => _landscapeLocked = true);
+    await SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
   @override
   void initState() {
     super.initState();
     unawaited(_allowReadingOrientations());
     WidgetsBinding.instance.addObserver(this);
     initImmersive();
-    _language = LanguageNameOfChuyenPhapLuan.vietnamese;
+    _language = LanguageNameOfChuyenPhapLuan.english;
 
     final WebViewController controller = AppWebViewConfig.createController();
     controller
@@ -200,11 +219,11 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
       allowsBackForwardNavigationGestures: false,
     );
     final shared = await SharedPreferences.getInstance();
-    final savedName = shared.getString(_prefsLanguageKey) ?? 'vietnamese';
+    final savedName = shared.getString(_prefsLanguageKey) ?? 'english';
     try {
       _language = LanguageNameOfChuyenPhapLuan.values.byName(savedName);
     } catch (_) {
-      _language = LanguageNameOfChuyenPhapLuan.vietnamese;
+      _language = LanguageNameOfChuyenPhapLuan.english;
     }
     await _loadReadingStateAndOpenUrl();
     if (mounted) {
@@ -394,24 +413,6 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
     await BookWebViewStateStore.save(_languageCode, _readingState);
   }
 
-  Future<void> _saveLanguagePreference(LanguageNameOfChuyenPhapLuan value) async {
-    final shared = await SharedPreferences.getInstance();
-    await shared.setString(_prefsLanguageKey, value.name);
-  }
-
-  Future<void> _onLanguageChanged(LanguageNameOfChuyenPhapLuan value) async {
-    await _captureScrollForCurrentPage();
-    await _persistReadingState();
-
-    setState(() {
-      _language = value;
-    });
-
-    await _saveLanguagePreference(value);
-    await AppLanguageSync.onUserSelected(value.name);
-    await _loadReadingStateAndOpenUrl();
-  }
-
   void _prepareNavigationTo(String url) {
     _preserveScrollForUrlKey =
         BookWebViewScrollHelper.normalizeUrlKey(url);
@@ -564,64 +565,6 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
     super.dispose();
   }
 
-  Widget _languageMenuButton() {
-    final label = _language.tengoc.replaceAll('\n', ' ');
-    return PopupMenuButton<LanguageNameOfChuyenPhapLuan>(
-      tooltip: 'Chọn ngôn ngữ',
-      position: PopupMenuPosition.under,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(_border10),
-      ),
-      onSelected: (LanguageNameOfChuyenPhapLuan value) {
-        unawaited(_onLanguageChanged(value));
-      },
-      itemBuilder: (context) {
-        final ordered = LanguageMenuOrder.sort(
-          LanguageNameOfChuyenPhapLuan.values,
-          name: (e) => e.name,
-          label: (e) => e.tengoc.replaceAll('\n', ' '),
-        );
-        return ordered
-            .map(
-              (value) => PopupMenuItem<LanguageNameOfChuyenPhapLuan>(
-                value: value,
-                height: 44,
-                child: Text(value.tengoc.replaceAll('\n', ' '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            )
-            .toList();
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 108),
-              child: Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.start,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 11,
-                ),
-              ),
-            ),
-            const SizedBox(width: 2),
-            const Icon(Icons.arrow_drop_down, size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildToolbar() {
     return Row(
       children: [
@@ -638,7 +581,6 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
                     icon: const Icon(Icons.arrow_back, size: 20),
                     tooltip: 'Về trang chính',
                   ),
-                  _languageMenuButton(),
                   IconButton(
                     onPressed: () => unawaited(_goToAllBooksPage()),
                     icon: const Icon(Icons.menu_book, size: 20),
@@ -672,6 +614,14 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
           },
         ),
         buildImmersiveToggleButton(),
+        IconButton(
+          onPressed: () => unawaited(_toggleReadingOrientation()),
+          icon: Icon(
+            _landscapeLocked ? Icons.stay_current_portrait : Icons.screen_rotation,
+            size: 20,
+          ),
+          tooltip: _landscapeLocked ? 'Về màn hình dọc' : 'Xoay ngang để đọc',
+        ),
       ],
     );
   }

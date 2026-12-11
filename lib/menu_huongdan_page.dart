@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
+import 'package:falun_dafa_practice_supports/common/browser_helper.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_ui_strings.dart';
 import 'package:falun_dafa_practice_supports/common/swipe_to_back.dart';
-import 'menu/open_url_language_page.dart';
 import 'menu/privacy_policy_page_html.dart';
 import 'menu/intro_list_widget_body.dart';
 import 'menu/introduction_screen.dart';
@@ -212,11 +212,11 @@ class _MenuHomeState extends State<MenuHome> {
         ),
         // Hàng 2: Falundafa | Minghui
         InkWell(
-          onTap: () {
-            AppNavigator.pushFromTop(
-              context,
-              OpenUrlPage(trangDichCuaLienKet: TrangDichCuaLienKet.falundafa),
-            ).then((_) => _loadLanguage(silent: true));
+          onTap: () async {
+            final code = await AppLanguageSync.preferredOrEnglish();
+            final url = AppLanguageSync.falundafaSiteUrl(code);
+            await BrowserHelper.launchExternal(Uri.parse(url));
+            if (mounted) unawaited(_loadLanguage(silent: true));
           },
           child: itemMenu(
             'assets/images/menu_item_4.jpg',
