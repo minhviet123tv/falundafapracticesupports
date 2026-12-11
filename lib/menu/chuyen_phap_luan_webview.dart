@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -732,23 +733,15 @@ class _ChuyenPhapLuanWebviewState extends State<ChuyenPhapLuanWebview>
   }
 }
 
-/// Điện thoại dọc, hai bên hông có mũi tên xoay hai chiều.
+/// Cùng hình [Icons.screen_rotation], xoay để điện thoại đứng dọc.
 class _PortraitRotateIcon extends StatelessWidget {
   const _PortraitRotateIcon();
 
   @override
   Widget build(BuildContext context) {
-    final color = IconTheme.of(context).color;
-    return SizedBox(
-      width: 24,
-      height: 24,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.sync, size: 24, color: color),
-          Icon(Icons.stay_current_portrait, size: 13, color: color),
-        ],
-      ),
+    return Transform.rotate(
+      angle: math.pi / 4,
+      child: const Icon(Icons.screen_rotation, size: 20),
     );
   }
 }
