@@ -6,9 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../controller_app/link_all_page_and_api_enum.dart';
+import '../../common/app_language_sync.dart';
 import '../../common/app_webview_config.dart';
 import '../../common/browser_helper.dart';
 import '../../common/compact_web_url_bar.dart';
+import '../../common/language_menu_order.dart';
 import '../../common/webview_immersive_mixin.dart';
 
 class MinghuiWebview extends StatefulWidget {
@@ -22,6 +24,7 @@ class _MinghuiWebviewState extends State<MinghuiWebview>
     with SingleTickerProviderStateMixin, WebviewImmersiveMixin {
   late final WebViewController _controller;
   late MinghuiEnum minghuiEnum;
+  final double _border10 = 10.0;
   int progressLoadWeb = 0;
   String? _currentUrl;
 
@@ -99,10 +102,15 @@ class _MinghuiWebviewState extends State<MinghuiWebview>
   Future<void> _getLanguageLink() async {
     final shared = await SharedPreferences.getInstance();
     final languageCode =
-        shared.getString('languageCodeMinghui') ?? 'english';
-    minghuiEnum = MinghuiEnum.fromCode(languageCode);
+        shared.getString('languageCodeMinghui') ?? 'vietnamese';
+    minghuiEnum = MinghuiEnum.values.byName(languageCode);
     await _controller.loadRequest(Uri.parse(minghuiEnum.url));
     if (mounted) setState(() {});
+  }
+
+  Future<void> _saveLanguageLink(String languageCode) async {
+    final shared = await SharedPreferences.getInstance();
+    await shared.setString('languageCodeMinghui', languageCode);
   }
 
   @override
@@ -125,6 +133,65 @@ class _MinghuiWebviewState extends State<MinghuiWebview>
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back, size: 20),
           tooltip: 'Quay lại',
+        ),
+        PopupMenuButton<MinghuiEnum>(
+          tooltip: 'Chọn ngôn ngữ',
+          position: PopupMenuPosition.under,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_border10),
+          ),
+          onSelected: (MinghuiEnum value) {
+            setState(() {
+              minghuiEnum = value;
+              _controller.loadRequest(Uri.parse(minghuiEnum.url));
+              _saveLanguageLink(minghuiEnum.languageCode);
+            });
+            unawaited(AppLanguageSync.onUserSelected(value.languageCode));
+          },
+          itemBuilder: (context) {
+            final ordered = LanguageMenuOrder.sort(
+              MinghuiEnum.values,
+              name: (e) => e.name,
+              label: (e) => e.languageName,
+            );
+            return ordered
+                .map(
+                  (value) => PopupMenuItem<MinghuiEnum>(
+                    value: value,
+                    height: 44,
+                    child: Text(
+                      value.languageName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    minghuiEnum.languageName,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_drop_down, size: 18),
+              ],
+            ),
+          ),
         ),
         const Spacer(),
         FutureBuilder<String?>(

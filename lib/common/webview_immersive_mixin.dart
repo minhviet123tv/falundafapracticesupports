@@ -241,14 +241,20 @@ mixin WebviewImmersiveMixin<T extends StatefulWidget> on State<T>, SingleTickerP
 
     if (!mounted) return;
 
-    // Trang tắt ẩn chrome khi scroll (vd. Video Lesson) — vẫn nhận báo cáo
-    // để không lỗi JS channel, nhưng không đổi chrome.
+    // Trang không tự ẩn chrome khi cuộn xuống (video 9 bài giảng, giới thiệu).
+    // Sau khi bấm Mở rộng, cuộn lên vẫn phải kéo app bar và thanh điều khiển về.
     if (!immersiveScrollHidesChrome) {
       try {
         final decoded = jsonDecode(message);
-        if (decoded is Map && decoded['y'] is num) {
-          _lastScrollY = (decoded['y'] as num).toDouble();
+        if (decoded is! Map) return;
+        final y = decoded['y'];
+        if (y is! num) return;
+        final scrollY = y.toDouble();
+        if (decoded['init'] == true || _overlayChromeVisible) {
+          _lastScrollY = scrollY;
+          return;
         }
+        _updateChromeVisibilityFromScroll(scrollY);
       } catch (_) {}
       return;
     }

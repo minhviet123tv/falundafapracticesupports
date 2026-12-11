@@ -8,11 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../controller_app/link_internet_sachchuyenphapluan_quocte.dart';
+import '../common/app_language_sync.dart';
 import '../common/app_webview_config.dart';
 import '../common/book_webview_scroll_helper.dart';
 import '../common/book_webview_state_store.dart';
 import '../common/browser_helper.dart';
 import '../common/compact_web_url_bar.dart';
+import '../common/language_menu_order.dart';
 import '../common/webview_immersive_mixin.dart';
 
 /*
@@ -31,6 +33,7 @@ class _AllBooksWebviewState extends State<AllBooksWebview>
 
   late final WebViewController _controller;
   late LanguageAllPageFalundafa languageAllPageFalundafa;
+  double border10 = 10.0;
   int progressLoadWeb = 0;
 
   BookReadingState _readingState = BookReadingState.empty();
@@ -162,10 +165,8 @@ class _AllBooksWebviewState extends State<AllBooksWebview>
     await AppWebViewConfig.applyPlatformSettings(_controller);
     final shared = await SharedPreferences.getInstance();
     final languageEnumBook =
-        shared.getString("LanguageAllPageFalundafa") ?? "english";
-    languageAllPageFalundafa =
-        LanguageAllPageFalundafa.values.asNameMap()[languageEnumBook] ??
-            LanguageAllPageFalundafa.english;
+        shared.getString("LanguageAllPageFalundafa") ?? "vietnamese";
+    languageAllPageFalundafa = LanguageAllPageFalundafa.values.byName(languageEnumBook);
     await _loadReadingStateAndOpenUrl();
     if (mounted) {
       setState(() {});
@@ -333,6 +334,24 @@ class _AllBooksWebviewState extends State<AllBooksWebview>
     );
   }
 
+  Future<void> _setLanguageEnumBook(LanguageAllPageFalundafa languageName) async {
+    final shared = await SharedPreferences.getInstance();
+    await shared.setString("LanguageAllPageFalundafa", languageName.name);
+  }
+
+  Future<void> _onLanguageChanged(LanguageAllPageFalundafa value) async {
+    await _captureScrollForCurrentPage();
+    await _persistReadingState();
+
+    setState(() {
+      languageAllPageFalundafa = value;
+    });
+
+    await _setLanguageEnumBook(value);
+    await AppLanguageSync.onUserSelected(value.name);
+    await _loadReadingStateAndOpenUrl();
+  }
+
   void _prepareNavigationTo(String url) {
     _preserveScrollForUrlKey =
         BookWebViewScrollHelper.normalizeUrlKey(url);
@@ -451,6 +470,58 @@ class _AllBooksWebviewState extends State<AllBooksWebview>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        PopupMenuButton<LanguageAllPageFalundafa>(
+          tooltip: 'Select language',
+          position: PopupMenuPosition.under,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(border10)),
+          onSelected: (LanguageAllPageFalundafa value) {
+            unawaited(_onLanguageChanged(value));
+          },
+          itemBuilder: (context) {
+            final ordered = LanguageMenuOrder.sort(
+              LanguageAllPageFalundafa.values,
+              name: (e) => e.name,
+              label: (e) => e.languageName,
+            );
+            return ordered
+                .map(
+                  (value) => PopupMenuItem<LanguageAllPageFalundafa>(
+                    value: value,
+                    height: 44,
+                    child: Text(
+                      value.languageName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    languageAllPageFalundafa.languageName,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_drop_down, size: 18),
+              ],
+            ),
+          ),
+        ),
         IconButton(
           onPressed: () => unawaited(_goToBooksHomePage()),
           icon: const Icon(Icons.menu_book, size: 20),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 
+import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_content_i18n.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_ui_strings.dart';
@@ -42,6 +43,12 @@ class _PrivacyPolicyPageHtmlState extends State<PrivacyPolicyPageHtml> {
     });
   }
 
+  Future<void> _onLanguageChanged(NewAreaLang lang) async {
+    await AppLanguageSync.onUserSelected(lang.name);
+    if (!mounted) return;
+    setState(() => _lang = lang);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
@@ -61,6 +68,15 @@ class _PrivacyPolicyPageHtmlState extends State<PrivacyPolicyPageHtml> {
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
           ),
           backgroundColor: Colors.green,
+          actions: [
+            NewAreaLanguageMenu(
+              current: _lang,
+              available: NewAreaLang.values,
+              textColor: Colors.white,
+              onChanged: (lang) => unawaited(_onLanguageChanged(lang)),
+            ),
+            const SizedBox(width: 4),
+          ],
         ),
         body: Center(
           child: SingleChildScrollView(

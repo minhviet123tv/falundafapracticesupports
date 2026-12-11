@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../common/app_language_sync.dart';
@@ -8,6 +9,7 @@ import '../../common/app_webview_config.dart';
 import '../../common/book_reading_placement_dialog.dart';
 import '../../common/browser_helper.dart';
 import '../../common/compact_web_url_bar.dart';
+import '../../common/language_menu_order.dart';
 import '../../common/webview_immersive_mixin.dart';
 import '../../controller_app/link_internet_sachchuyenphapluan_quocte.dart';
 
@@ -49,6 +51,7 @@ class _FalundafaVideoWebviewState extends State<FalundafaVideoWebview>
     with SingleTickerProviderStateMixin, WebviewImmersiveMixin {
   late final WebViewController _controller;
   late LanguageAllPageFalundafa _language;
+  final double _border10 = 10.0;
   int progressLoadWeb = 0;
   String? _currentUrl;
   bool _pendingScrollToVideo = false;
@@ -301,6 +304,16 @@ class _FalundafaVideoWebviewState extends State<FalundafaVideoWebview>
     }
   }
 
+  Future<void> _onLanguageChanged(LanguageAllPageFalundafa value) async {
+    setState(() => _language = value);
+    final shared = await SharedPreferences.getInstance();
+    await shared.setString('LanguageAllPageFalundafa', value.name);
+    await AppLanguageSync.onUserSelected(value.languageCode);
+    _pendingScrollToVideo = _isVideoKind;
+    _currentUrl = _pageUrl;
+    await _controller.loadRequest(Uri.parse(_pageUrl));
+  }
+
   @override
   void dispose() {
     disposeImmersive();
@@ -321,6 +334,60 @@ class _FalundafaVideoWebviewState extends State<FalundafaVideoWebview>
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back, size: 20),
           tooltip: 'Quay lại',
+        ),
+        PopupMenuButton<LanguageAllPageFalundafa>(
+          tooltip: 'Chọn ngôn ngữ',
+          position: PopupMenuPosition.under,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_border10),
+          ),
+          onSelected: (LanguageAllPageFalundafa value) {
+            unawaited(_onLanguageChanged(value));
+          },
+          itemBuilder: (context) {
+            final ordered = LanguageMenuOrder.sort(
+              LanguageAllPageFalundafa.values,
+              name: (e) => e.name,
+              label: (e) => e.languageName,
+            );
+            return ordered
+                .map(
+                  (value) => PopupMenuItem<LanguageAllPageFalundafa>(
+                    value: value,
+                    height: 44,
+                    child: Text(
+                      value.languageName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    _language.languageName,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_drop_down, size: 18),
+              ],
+            ),
+          ),
         ),
         const Spacer(),
         FutureBuilder<String?>(

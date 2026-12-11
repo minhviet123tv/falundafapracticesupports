@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/app_text_theme.dart';
-import 'package:falun_dafa_practice_supports/common/browser_helper.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_ui_strings.dart';
 import 'package:falun_dafa_practice_supports/common/swipe_to_back.dart';
 
+import 'demo_video_watch_page.dart';
 import 'intro_list_widget_body.dart';
 import 'introduction_screen.dart';
 
@@ -41,6 +42,12 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
     });
   }
 
+  Future<void> _onLanguageChanged(NewAreaLang lang) async {
+    await AppLanguageSync.onUserSelected(lang.name);
+    if (!mounted) return;
+    setState(() => _lang = lang);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
@@ -60,6 +67,14 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
             style: AppTextStyles.title(color: Colors.black87, fontSize: 19),
           ),
           backgroundColor: Colors.white,
+          actions: [
+            NewAreaLanguageMenu(
+              current: _lang,
+              available: NewAreaLang.values,
+              onChanged: (lang) => unawaited(_onLanguageChanged(lang)),
+            ),
+            const SizedBox(width: 4),
+          ],
         ),
         body: Center(child: _gridViewMenu(context)),
         backgroundColor: Colors.white,
@@ -73,17 +88,14 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
     return linkUrl.replaceFirst('/embed/', '/video/');
   }
 
-  /// Mở video bài mẫu trong trình duyệt (không còn nhúng WebView trong app).
-  Future<void> _openDemo(String linkUrl) async {
-    try {
-      final watchUrl = _watchUrlFromEmbed(linkUrl);
-      await BrowserHelper.launchInApp(Uri.parse(watchUrl));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open link: $e')),
-      );
-    }
+  /// Mở video bài mẫu trong app để giữ màn hình sáng đến khi video hết.
+  Future<void> _openDemo(String linkUrl, String title) async {
+    final watchUrl = _watchUrlFromEmbed(linkUrl);
+    if (!mounted) return;
+    await AppNavigator.push(
+      context,
+      DemoVideoWatchPage(url: watchUrl, title: title),
+    );
   }
 
   Widget _gridViewMenu(BuildContext context) {
@@ -148,6 +160,7 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
           onTap: () {
             unawaited(_openDemo(
               'https://www.ganjingworld.com/vi-VN/embed/1feprapkl1i77D9YXA1UBoCtd10s1c',
+              titles[1],
             ));
           },
           child: itemMenu(
@@ -160,6 +173,7 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
           onTap: () {
             unawaited(_openDemo(
               'https://www.ganjingworld.com/embed/1fdmq7mob016ej27ndenbGNr21511c',
+              titles[2],
             ));
           },
           child: itemMenu(
@@ -172,6 +186,7 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
           onTap: () {
             unawaited(_openDemo(
               'https://www.ganjingworld.com/embed/1fdmqjv549d5B8SAxJfBd7M5F11u1c',
+              titles[3],
             ));
           },
           child: itemMenu(
@@ -184,6 +199,7 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
           onTap: () {
             unawaited(_openDemo(
               'https://www.ganjingworld.com/embed/1fdmtv3fpd19ENgfFOQCoXuu41fe1c',
+              titles[4],
             ));
           },
           child: itemMenu(
@@ -196,6 +212,7 @@ class _HuongDanTapCoBanPageState extends State<HuongDanTapCoBanPage> {
           onTap: () {
             unawaited(_openDemo(
               'https://www.ganjingworld.com/embed/1fdnvgqme2u2yk7Jy0s0VWcsL1ev1c',
+              titles[5],
             ));
           },
           child: itemMenu(

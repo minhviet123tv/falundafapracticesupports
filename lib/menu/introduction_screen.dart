@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 
+import 'package:falun_dafa_practice_supports/common/app_language_sync.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_language.dart';
 import 'package:falun_dafa_practice_supports/common/new_area_ui_strings.dart';
 import 'package:falun_dafa_practice_supports/main.dart';
@@ -19,11 +20,13 @@ class IntroductionScreenWidget extends StatefulWidget {
   final List<PageViewModel> Function(NewAreaLang lang) pagesBuilder;
   final SetPageIntro setPageIntro;
   final String languagePrefsKey;
+  final List<NewAreaLang> availableLanguages;
 
   const IntroductionScreenWidget({
     required this.pagesBuilder,
     required this.setPageIntro,
     required this.languagePrefsKey,
+    this.availableLanguages = NewAreaLang.values,
     super.key,
   });
 
@@ -51,6 +54,12 @@ class OnBoardingPageState extends State<IntroductionScreenWidget> {
     });
   }
 
+  Future<void> _onLanguageChanged(NewAreaLang lang) async {
+    await AppLanguageSync.onUserSelected(lang.name);
+    if (!mounted) return;
+    setState(() => _lang = lang);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
@@ -72,6 +81,24 @@ class OnBoardingPageState extends State<IntroductionScreenWidget> {
         globalBackgroundColor: Colors.blue,
         allowImplicitScrolling: false,
         infiniteAutoScroll: false,
+        globalHeader: SafeArea(
+          bottom: false,
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8, top: 4),
+              child: Material(
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(10),
+                child: NewAreaLanguageMenu(
+                  current: _lang,
+                  available: widget.availableLanguages,
+                  onChanged: (lang) => unawaited(_onLanguageChanged(lang)),
+                ),
+              ),
+            ),
+          ),
+        ),
         pages: pages,
         onDone: () => _onIntroEnd(context),
         onSkip: () => _onIntroEnd(context),
