@@ -74,6 +74,11 @@ class _FalundafaVideoWebviewState extends State<FalundafaVideoWebview>
   bool get immersiveScrollHidesChrome =>
       widget.kind == FalundafaVideoKind.exerciseGuide;
 
+  /// Sau khi bấm Mở rộng, một nhịp cuộn lên là đủ để kéo thanh điều khiển về.
+  @override
+  double get immersiveScrollUpRevealThresholdPx =>
+      immersiveScrollHidesChrome ? 24 : 0;
+
   @override
   void initState() {
     super.initState();
