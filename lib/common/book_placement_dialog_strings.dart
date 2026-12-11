@@ -238,33 +238,6 @@ class BookPlacementDialogStrings {
         _ => 'Do not place the phone low when watching video',
 };
 
-  String get neverShowAgain => switch (lang) {
-        NewAreaLang.english => "Don't show again",
-        NewAreaLang.vietnamese => 'Không nhắc lại',
-        NewAreaLang.chinese1 => '不再提醒',
-        NewAreaLang.chinese2 => '不再提醒',
-        NewAreaLang.bosanski => 'Ne prikazuj više',
-        NewAreaLang.deutsch => 'Nicht mehr anzeigen',
-        NewAreaLang.espanol => 'No volver a mostrar',
-        NewAreaLang.farsi => 'دیگر نشان نده',
-        NewAreaLang.francais => 'Ne plus afficher',
-        NewAreaLang.hebrew => 'אל תציג שוב',
-        NewAreaLang.hrvatski => 'Ne prikazuj više',
-        NewAreaLang.indonesia => 'Jangan tampilkan lagi',
-        NewAreaLang.italiano => 'Non mostrare più',
-        NewAreaLang.japan => '今後表示しない',
-        NewAreaLang.korean => '다시 보지 않기',
-        NewAreaLang.polski => 'Nie pokazuj ponownie',
-        NewAreaLang.portugues => 'Não mostrar novamente',
-        NewAreaLang.russian => 'Больше не показывать',
-        NewAreaLang.slovencina => 'Už nezobrazovať',
-        NewAreaLang.srpski => 'Не приказуј поново',
-        NewAreaLang.thai => 'ไม่ต้องแสดงอีก',
-        NewAreaLang.turkce => 'Bir daha gösterme',
-        NewAreaLang.ukrainian => 'Більше не показувати',
-        _ => "Don't show again",
-};
-
   String get skip => switch (lang) {
         NewAreaLang.english => 'Skip',
         NewAreaLang.vietnamese => 'Bỏ qua',
